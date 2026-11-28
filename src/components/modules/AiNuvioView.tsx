@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { DEFAULT_AI_MEMORY } from '../../store/initialState';
+import { supabase } from '../../lib/supabase';
 import { useNuvio } from '../../store/NuvioContext';
 import type { AiExecutedAction, AiSkillId } from '../../types/nuvio';
 import { createId } from '../../utils/dates';
@@ -127,25 +128,33 @@ export function AiNuvioView() {
         content: m.content,
       }));
 
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke('nuvio-ai-chat', {
+        body: {
           message: text,
           history: historyPayload,
           skill: state.ai.activeSkill,
           memoryEnabled: state.ai.memoryEnabled,
           memorySummary: state.ai.memoryEnabled ? state.ai.memorySummary : '',
           state,
-        }),
+        },
       });
 
-      const data = await res.json();
-      if (!res.ok) {
+      if (error) {
+        console.error('AI Nuvio request failed:', error);
+        let serverMessage = '';
+        try {
+          const response = (error as { context?: Response }).context;
+          if (response) {
+            const payload = await response.clone().json();
+            serverMessage = String(payload?.error || '');
+          }
+        } catch {
+          // Keep the user-facing fallback if the response is not JSON.
+        }
         appendAiMessage(activeConv.id, {
           id: createId('msg'),
           role: 'assistant',
-          content: data.error || (isAr ? 'تعذر الاتصال بـ AI Nuvio.' : 'Unable to reach AI Nuvio.'),
+          content: serverMessage || (isAr ? 'تعذر الاتصال بخدمة AI Nuvio. حاول مرة أخرى.' : 'Unable to reach AI Nuvio. Please try again.'),
           timestamp: new Date().toISOString(),
           error: true,
         });
