@@ -464,7 +464,8 @@ export function AmbientOsCanvas({
 
     let frameId = 0;
     let disposed = false;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let speedMul = 1;
 
     function afterDraw(cb: () => void) {
@@ -495,8 +496,9 @@ export function AmbientOsCanvas({
         return;
       }
 
-      const delta = Math.min(0.1, clock.getDelta());
-      const elapsed = clock.getElapsedTime();
+      timer.update();
+      const delta = Math.min(0.1, timer.getDelta());
+      const elapsed = timer.getElapsed();
       const isDark = themeRef.current === 'dark';
       const curSec = sectionRef.current;
 
@@ -582,6 +584,7 @@ export function AmbientOsCanvas({
 
     return () => {
       disposed = true;
+      timer.dispose();
       redrawNameplateRef.current = null;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
