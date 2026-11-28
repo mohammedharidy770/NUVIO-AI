@@ -317,7 +317,8 @@ export function AiNuvioCore3D({ status, size = 76 }: AiNuvioCore3DProps) {
 
     let frameId = 0;
     let disposed = false;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let speedFactor = 1;
     let processingMix = 0;
 
@@ -353,8 +354,9 @@ export function AiNuvioCore3D({ status, size = 76 }: AiNuvioCore3DProps) {
         return;
       }
 
-      const delta = Math.min(0.1, clock.getDelta());
-      const elapsed = clock.getElapsedTime();
+      timer.update();
+      const delta = Math.min(0.1, timer.getDelta());
+      const elapsed = timer.getElapsed();
       const curStatus = statusRef.current;
 
       const targetSpeed = curStatus === 'processing' ? 3.4 : hoverBoost ? 1.85 : 1.0;
@@ -440,6 +442,7 @@ export function AiNuvioCore3D({ status, size = 76 }: AiNuvioCore3DProps) {
 
     return () => {
       disposed = true;
+      timer.dispose();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       mount.removeEventListener('pointerenter', onEnter);
