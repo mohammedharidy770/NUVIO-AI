@@ -20,6 +20,7 @@ import { applyToolActionToState } from './actionExecutor';
 import { createId, getTodayKey } from '../utils/dates';
 import { playAlertChime, sendSystemNotification, unlockAudioContext } from '../utils/notifications';
 import { computePrayerSchedule } from '../utils/prayer';
+import { supabase } from '../lib/supabase';
 
 const STORAGE_KEY = 'nuvio_workspace_v1';
 const FIRED_STORAGE_KEY = 'nuvio_fired_triggers_v1';
@@ -512,29 +513,26 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
     setActiveSection,
   ]);
 
-  // Automatic debounced Cloud Sync when signed in
+  // Automatic debounced Cloud Sync through Supabase (GitHub Pages has no API server).
   useEffect(() => {
-    if (!authToken) return;
+    if (!authUser) return;
     if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
     syncTimeoutRef.current = setTimeout(async () => {
       try {
         setSyncStatus('syncing');
-        const res = await fetch('/api/sync/state', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`,
+        const { error } = await supabase.from('nuvio_user_state').upsert(
+          {
+            user_id: authUser.id,
+            state,
+            updated_at: new Date().toISOString(),
           },
-          body: JSON.stringify({ state }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setSyncStatus('synced');
-          setLastSyncedAt(data.syncedAt || new Date().toISOString());
-        } else {
-          setSyncStatus('error');
-        }
-      } catch {
+          { onConflict: 'user_id' }
+        );
+        if (error) throw error;
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+      } catch (error) {
+        console.error('Nuvio cloud sync failed:', error);
         setSyncStatus('error');
       }
     }, 1500);
@@ -542,7 +540,7 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
     return () => {
       if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
     };
-  }, [state, authToken]);
+  }, [state, authUser]);
 
   const createTask = useCallback((input: Partial<Task> & { title: string }) => {
     const nowIso = new Date().toISOString();
@@ -1080,77 +1078,131 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
     setFocusRemainingMs(fresh.focusTimer.durationMs);
   }, []);
 
-  const syncPull = useCallback(async (token: string) => {
+  const syncPull = useCallback(async (_token: string, userId: string) => {
     setSyncStatus('syncing');
     try {
-      const res = await fetch('/api/sync/state', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        setSyncStatus('error');
-        return;
-      }
-      const data = await res.json();
-      if (data.state) {
+      const { data, error } = await supabase
+        .from('nuvio_user_state')
+        .select('state, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+
+      if (data?.state) {
+        const remote = data.state as NuvioWorkspaceState;
         setState((local) => {
-          // Newer server state wins, or push local if server is empty
-          const remote = data.state as NuvioWorkspaceState;
-          if (!local.tasks.length && !local.notes.length && !local.habits.length) {
-            return remote;
-          }
-          return remote.updatedAt > local.updatedAt ? remote : local;
+          const localIsEmpty = !local.tasks.length && !local.notes.length && !local.habits.length;
+          if (localIsEmpty) return remote;
+          const remoteUpdatedAt = remote.updatedAt || data.updated_at || '';
+          return remoteUpdatedAt > local.updatedAt ? remote : local;
         });
+      } else {
+        // First login on this account: preserve this device's existing workspace.
+        const { error: saveError } = await supabase.from('nuvio_user_state').upsert(
+          { user_id: userId, state, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id' }
+        );
+        if (saveError) throw saveError;
       }
+
       setSyncStatus('synced');
       setLastSyncedAt(new Date().toISOString());
-    } catch {
+    } catch (error) {
+      console.error('Nuvio cloud sync pull failed:', error);
       setSyncStatus('error');
     }
-  }, []);
+  }, [state]);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          return { ok: false, error: data.error || 'Login failed' };
-        }
-        setAuthToken(data.token);
-        setAuthUser(data.user);
-        await syncPull(data.token);
-        return { ok: true };
-      } catch {
-        return { ok: false, error: 'Network error' };
+  // Restore persisted Supabase sessions and keep auth state in sync.
+  useEffect(() => {
+    let active = true;
+    const applySession = (session: import('@supabase/supabase-js').Session | null) => {
+      if (!active) return;
+      if (!session) {
+        setAuthToken(null);
+        setAuthUser(null);
+        return;
       }
-    },
-    [syncPull]
-  );
+      const user = session.user;
+      setAuthToken(session.access_token);
+      setAuthUser({
+        id: user.id,
+        email: user.email || '',
+        name: String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Nuvio'),
+      });
+      void syncPull(session.access_token, user.id);
+    };
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.error('Supabase session restore failed:', error);
+      applySession(data.session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [syncPull]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) return { ok: false, error: error.message };
+      if (!data.session) return { ok: false, error: 'تعذر إنشاء جلسة دخول. حاول مرة أخرى.' };
+
+      const user = data.user;
+      setAuthToken(data.session.access_token);
+      setAuthUser({
+        id: user.id,
+        email: user.email || email,
+        name: String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Nuvio'),
+      });
+      await syncPull(data.session.access_token, user.id);
+      return { ok: true };
+    } catch (error) {
+      console.error('Supabase login failed:', error);
+      return { ok: false, error: 'تعذر الاتصال بخدمة الحسابات. تحقق من اتصال الإنترنت وحاول مجدداً.' };
+    }
+  }, [syncPull]);
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: { data: { full_name: name.trim() } },
       });
-      const data = await res.json();
-      if (!res.ok) {
-        return { ok: false, error: data.error || 'Registration failed' };
+      if (error) return { ok: false, error: error.message };
+      if (!data.session || !data.user) {
+        return {
+          ok: false,
+          error: 'تم إنشاء الحساب. افتح بريدك الإلكتروني وأكّد عنوانك، ثم سجّل الدخول.',
+        };
       }
-      setAuthToken(data.token);
-      setAuthUser(data.user);
+
+      setAuthToken(data.session.access_token);
+      setAuthUser({
+        id: data.user.id,
+        email: data.user.email || email,
+        name: String(data.user.user_metadata?.full_name || name.trim() || email.split('@')[0]),
+      });
+      await syncPull(data.session.access_token, data.user.id);
       return { ok: true };
-    } catch {
-      return { ok: false, error: 'Network error' };
+    } catch (error) {
+      console.error('Supabase registration failed:', error);
+      return { ok: false, error: 'تعذر الاتصال بخدمة الحسابات. تحقق من اتصال الإنترنت وحاول مجدداً.' };
     }
-  }, []);
+  }, [syncPull]);
 
   const logout = useCallback(() => {
+    void supabase.auth.signOut();
     setAuthToken(null);
     setAuthUser(null);
     setSyncStatus('idle');
@@ -1158,28 +1210,25 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const syncNow = useCallback(async () => {
-    if (!authToken) return;
+    if (!authUser) return;
     setSyncStatus('syncing');
     try {
-      const res = await fetch('/api/sync/state', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
+      const { error } = await supabase.from('nuvio_user_state').upsert(
+        {
+          user_id: authUser.id,
+          state,
+          updated_at: new Date().toISOString(),
         },
-        body: JSON.stringify({ state }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSyncStatus('synced');
-        setLastSyncedAt(data.syncedAt);
-      } else {
-        setSyncStatus('error');
-      }
-    } catch {
+        { onConflict: 'user_id' }
+      );
+      if (error) throw error;
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+    } catch (error) {
+      console.error('Manual Nuvio sync failed:', error);
       setSyncStatus('error');
     }
-  }, [authToken, state]);
+  }, [authUser, state]);
 
   const value = useMemo<NuvioContextValue>(
     () => ({
