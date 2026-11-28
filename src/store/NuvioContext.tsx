@@ -158,6 +158,10 @@ function parseTodayTimeMs(hhmm: string, now: Date): number | null {
 
 export function NuvioProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<NuvioWorkspaceState>(() => loadPersistedState());
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
   const [activeSection, setActiveSectionState] = useState<AppSection>('dashboard');
   const [zenMode, setZenMode] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -1099,7 +1103,7 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
       } else {
         // First login on this account: preserve this device's existing workspace.
         const { error: saveError } = await supabase.from('nuvio_user_state').upsert(
-          { user_id: userId, state, updated_at: new Date().toISOString() },
+          { user_id: userId, state: stateRef.current, updated_at: new Date().toISOString() },
           { onConflict: 'user_id' }
         );
         if (saveError) throw saveError;
@@ -1111,7 +1115,7 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
       console.error('Nuvio cloud sync pull failed:', error);
       setSyncStatus('error');
     }
-  }, [state]);
+  }, []);
 
   // Restore persisted Supabase sessions and keep auth state in sync.
   useEffect(() => {
