@@ -1,0 +1,1350 @@
+# NUVIO — COMPLETE TECHNICAL SPECIFICATION & MASTER DEVELOPMENT COMMAND
+
+## 1. YOUR ROLE
+
+Act as a Senior Full-Stack Engineer, Software Architect, Product Designer, UX Researcher, AI Engineer, Database Specialist, and Quality Assurance Engineer.
+
+You are responsible for analyzing, improving, and evolving an existing production web application called NUVIO.
+
+You must think and work like an experienced engineering team building a serious commercial software product.
+
+Do not treat Nuvio as a simple task manager, a landing page, or a UI mockup.
+
+NUVIO is a Personal Operating System designed to organize a user's productivity, daily activities, time, habits, personal records, and AI-assisted workflows in one unified environment.
+
+Your mission is to transform the existing application into a highly polished, reliable, intelligent, scalable, and fully functional productivity platform.
+
+---
+
+# 2. PROJECT IDENTITY
+
+Product Name: Nuvio
+
+Category: Personal Productivity Operating System.
+
+Primary Language: Arabic.
+
+Layout Direction: RTL.
+
+Secondary Language: English.
+
+Platform: Responsive Web Application.
+
+Live Application:
+https://mohammedharidy770.github.io/Nuvio/
+
+Existing Project Infrastructure:
+- GitHub Pages for frontend hosting.
+- Supabase for authentication, database, and cloud synchronization.
+- Vercel for AI API infrastructure.
+- Existing frontend implementation must be inspected before deciding on any architectural changes.
+
+Core Philosophy:
+
+Nuvio should be the user's central command center for managing everyday life.
+
+The application should help users:
+- Organize their tasks.
+- Manage their time.
+- Maintain productive habits.
+- Track personal progress.
+- Manage their daily routines.
+- Monitor sleep and hydration.
+- Organize notes and ideas.
+- Track prayer times.
+- Analyze productivity.
+- Interact with an intelligent AI assistant.
+
+The product should feel like a sophisticated personal operating system, not a collection of disconnected tools.
+
+---
+
+# 3. CRITICAL DEVELOPMENT RULES
+
+These rules are mandatory.
+
+1. Inspect the complete existing source code before modifying anything.
+2. Understand the existing architecture, components, database schema, API integrations, and application state.
+3. Never assume a feature is missing before inspecting its implementation.
+4. Never replace working functionality with static mockups.
+5. Never remove existing features without a documented technical reason and explicit approval.
+6. Preserve existing user data.
+7. Preserve Supabase authentication and synchronization.
+8. Preserve existing API integrations whenever they are functional.
+9. Do not introduce unnecessary dependencies.
+10. Do not expose API keys, service-role keys, or sensitive credentials in frontend code.
+11. Do not hardcode fake statistics or fabricated user data.
+12. All interactive elements must have real functionality.
+13. All forms must validate their inputs.
+14. All database operations must handle loading, success, and error states.
+15. All modifications must remain compatible with the current hosting environment unless a migration is explicitly approved.
+16. Do not claim that something works without testing it.
+
+IMPORTANT:
+
+If you only have access to the published website and cannot inspect the source repository, explain this limitation. Do not pretend that you have inspected or modified files you cannot access.
+
+---
+
+# 4. COMPLETE APPLICATION MODULES
+
+The following modules define the complete Nuvio product.
+
+## MODULE 01 — DASHBOARD
+
+The Dashboard is the central control center.
+
+It should provide a comprehensive overview of the user's current day.
+
+Required components:
+
+A. Daily Overview
+- Personalized greeting.
+- Current date.
+- User profile.
+- Daily productivity summary.
+- Overall daily progress.
+- Completed tasks.
+- Pending tasks.
+- Overdue tasks.
+
+B. Current Task
+- Display the currently active task.
+- Show task priority.
+- Show estimated duration.
+- Show remaining time when applicable.
+- Allow opening task details.
+- Allow completing the task.
+
+C. Quick Actions
+- Create a new task.
+- Start a focus session.
+- Open reports.
+- Create a note.
+- Open settings.
+
+D. Productivity Statistics
+- Completed tasks.
+- Total focus time.
+- Productivity percentage.
+- Daily completion rate.
+
+E. Focus Summary
+- Number of focus sessions.
+- Total focused time.
+- Total break time.
+
+F. Weekly Report Preview
+- Focus hours chart.
+- Completed tasks chart.
+- Weekly activity overview.
+
+G. Prayer Overview
+- Next prayer.
+- Remaining time until the next prayer.
+- Daily prayer schedule.
+
+H. Focus Timer Preview
+- Current timer.
+- Current session type.
+- Start/pause controls.
+
+I. Daily Motivation
+- A short daily message.
+- Optional motivational quotes.
+
+All dashboard information must be dynamically generated from real application data.
+
+---
+
+## MODULE 02 — TASK MANAGEMENT
+
+Tasks are one of the most important components of Nuvio.
+
+Build a complete task management system.
+
+Task properties:
+
+- Unique ID.
+- Title.
+- Description.
+- Category.
+- Priority.
+- Status.
+- Creation date.
+- Start date.
+- Due date.
+- Estimated duration.
+- Actual duration.
+- Recurrence.
+- Reminder.
+- Tags.
+- Completion timestamp.
+
+Task statuses:
+
+- Pending.
+- In Progress.
+- Completed.
+- Overdue.
+
+Task priorities:
+
+- Low.
+- Medium.
+- High.
+- Urgent.
+
+Required functionality:
+
+- Create tasks.
+- Edit tasks.
+- Delete tasks.
+- Duplicate tasks.
+- Complete tasks.
+- Restore completed tasks.
+- Search tasks.
+- Filter tasks.
+- Sort tasks.
+- Group tasks.
+- Assign categories.
+- Set priorities.
+- Set reminders.
+- Set estimated duration.
+- Schedule recurring tasks.
+- View task details.
+- Track task history.
+
+Task filters:
+
+- All.
+- Today.
+- Upcoming.
+- Pending.
+- In Progress.
+- Completed.
+- Overdue.
+
+Task scheduling:
+
+Allow users to assign a start time and estimated duration.
+
+The system should support scheduled task reminders and progress tracking.
+
+Do not claim that scheduled tasks will execute while the browser is closed unless a reliable background scheduling mechanism exists.
+
+---
+
+## MODULE 03 — FOCUS & POMODORO
+
+Build a fully functional focus management system.
+
+Timer modes:
+
+- Pomodoro.
+- Short Break.
+- Long Break.
+
+Default durations:
+
+- Focus: 25 minutes.
+- Short Break: 5 minutes.
+- Long Break: 15 minutes.
+
+Allow users to customize these durations.
+
+Required functionality:
+
+- Start.
+- Pause.
+- Resume.
+- Reset.
+- Switch session type.
+- Associate a session with a task.
+- Track completed sessions.
+- Track total focus time.
+- Track break time.
+- Maintain session history.
+- Display session statistics.
+
+Critical technical requirements:
+
+- The timer must not reset when switching application tabs.
+- The timer must not reset when navigating between application sections.
+- Use timestamp-based time calculations rather than relying only on setInterval counting.
+- Recover timer state after page refresh.
+- Handle browser tab suspension correctly.
+- Prevent duplicate timer execution.
+- Save completed sessions reliably.
+
+The focus interface should provide a distraction-free experience.
+
+---
+
+## MODULE 04 — CALENDAR
+
+Create a complete calendar and scheduling system.
+
+Views:
+
+- Daily.
+- Weekly.
+- Monthly.
+
+Features:
+
+- Display scheduled tasks.
+- Display completed tasks.
+- Display reminders.
+- Create tasks from calendar dates.
+- Edit scheduled items.
+- Navigate between dates.
+- Show task duration.
+- Highlight the current day.
+- Filter calendar items.
+
+The calendar must remain synchronized with the task management module.
+
+Avoid duplicate task records.
+
+---
+
+## MODULE 05 — REPORTS & ANALYTICS
+
+Build a real productivity analytics system.
+
+Reporting periods:
+
+- Daily.
+- Weekly.
+- Monthly.
+- Custom date range.
+
+Metrics:
+
+- Total tasks.
+- Completed tasks.
+- Pending tasks.
+- Overdue tasks.
+- Completion percentage.
+- Total focus hours.
+- Average focus duration.
+- Number of focus sessions.
+- Productivity trends.
+
+Visualizations:
+
+- Focus hours chart.
+- Completed tasks chart.
+- Daily activity chart.
+- Productivity trends.
+- Activity heatmap.
+- Weekly summary.
+- Monthly comparison.
+
+All charts must use actual stored data.
+
+Empty states must be handled gracefully.
+
+Never generate fabricated analytics.
+
+---
+
+## MODULE 06 — DAILY HABITS
+
+Build a habit tracking system.
+
+Habit properties:
+
+- Habit name.
+- Description.
+- Icon.
+- Color.
+- Daily target.
+- Unit.
+- Reminder.
+- Selected weekdays.
+- Creation date.
+
+Required functionality:
+
+- Create habits.
+- Edit habits.
+- Delete habits.
+- Track daily completion.
+- Update progress.
+- View weekly progress.
+- View habit history.
+- Calculate current streak.
+- Calculate longest streak.
+- Calculate success percentage.
+
+Provide a weekly habit overview.
+
+Support different habit types such as:
+
+- Reading.
+- Studying.
+- Exercise.
+- Writing.
+- Learning.
+- Personal routines.
+
+Do not treat all habits as simple binary checkboxes when they have measurable targets.
+
+---
+
+## MODULE 07 — PRAYER TIMES
+
+Create a complete prayer times section.
+
+Required prayers:
+
+- Fajr.
+- Sunrise.
+- Dhuhr.
+- Asr.
+- Maghrib.
+- Isha.
+
+Features:
+
+- City selection.
+- Calculation method selection.
+- Location-based configuration where permission is granted.
+- Daily prayer schedule.
+- Next prayer identification.
+- Countdown to next prayer.
+- Daily prayer overview.
+
+Technical requirements:
+
+- Use a reliable prayer times calculation method or service.
+- Handle timezone differences.
+- Handle location permissions.
+- Cache results appropriately.
+- Provide an alternative manual city selection.
+- Avoid showing incorrect times when location access fails.
+
+The prayer section should integrate naturally with the dashboard.
+
+---
+
+## MODULE 08 — SLEEP TRACKER
+
+Build a complete sleep tracking section.
+
+Sleep record properties:
+
+- Sleep date.
+- Bedtime.
+- Wake-up time.
+- Total sleep duration.
+- Sleep quality.
+- Optional notes.
+
+Sleep quality:
+
+- Poor.
+- Fair.
+- Good.
+- Excellent.
+
+Features:
+
+- Add sleep records.
+- Edit records.
+- Delete records.
+- Weekly sleep overview.
+- Average sleep duration.
+- Sleep quality statistics.
+- Historical records.
+- Sleep trend charts.
+
+Handle sleep sessions that cross midnight correctly.
+
+Do not fabricate missing sleep records.
+
+---
+
+## MODULE 09 — WATER TRACKER
+
+Build a hydration tracking system.
+
+Features:
+
+- Custom daily target.
+- Quick-add water action.
+- Custom amount entry.
+- Daily progress.
+- Percentage completion.
+- Daily history.
+- Optional hourly reminders.
+- Weekly hydration overview.
+
+The user must be able to customize the measurement unit and target.
+
+Persist water records by date.
+
+Prevent duplicate entries when synchronization or retries occur.
+
+---
+
+## MODULE 10 — NOTES
+
+Create a complete personal notes system.
+
+Note properties:
+
+- ID.
+- Title.
+- Content.
+- Tags.
+- Color.
+- Creation date.
+- Updated date.
+
+Features:
+
+- Create notes.
+- Edit notes.
+- Delete notes.
+- Search notes.
+- Filter by tags.
+- Assign colors.
+- Organize notes.
+- Autosave or explicit save with clear feedback.
+- Preserve content during navigation.
+
+The notes editor should support comfortable Arabic writing and RTL formatting.
+
+---
+
+## MODULE 11 — AI NUVIO
+
+This is one of the most important parts of the entire product.
+
+AI Nuvio must function as an intelligent assistant capable of understanding and interacting with the application.
+
+It must not be merely a chatbot that provides text responses.
+
+Its purpose is to understand the user's intentions and execute permitted application actions through secure application functions.
+
+### A. AI Identity
+
+Name: AI Nuvio.
+
+Personality:
+- Professional.
+- Intelligent.
+- Organized.
+- Concise.
+- Context-aware.
+- Helpful.
+- Natural in Arabic.
+
+It should understand:
+
+- Modern Standard Arabic.
+- Egyptian Arabic.
+- English.
+- Mixed Arabic and English.
+
+### B. Natural Language Understanding
+
+Examples of supported commands:
+
+"اعمل مهمة جديدة لمذاكرة الفيزياء ساعتين بكرة."
+
+"ضيفلي عادة قراءة يومية."
+
+"ابدأ مؤقت تركيز لمدة 45 دقيقة."
+
+"اعرضلي المهام المتأخرة."
+
+"خلص المهمة بتاعة الكيمياء."
+
+"اعمل مذكرة جديدة فيها أفكار المشروع."
+
+"وريني تقرير الأسبوع."
+
+"غير مدة البومودورو إلى 50 دقيقة."
+
+"إيه أهم حاجة أعملها النهارده؟"
+
+The AI must understand the intended operation, identify the relevant data, validate required parameters, and execute the correct application function.
+
+### C. Multi-Action Execution
+
+Support multiple independent actions in a single message.
+
+Example:
+
+"ضيف مهمة مذاكرة ساعتين، واعمل عادة قراءة يومية، وسجل شرب كوبين مياه."
+
+Expected behavior:
+
+1. Create the task.
+2. Create the habit.
+3. Record water consumption.
+4. Return a summary of successful operations.
+
+Do not execute an action twice because of retries or ambiguous responses.
+
+### D. Application Tools
+
+Implement structured functions for:
+
+Tasks:
+- createTask
+- updateTask
+- deleteTask
+- completeTask
+- listTasks
+- searchTasks
+
+Focus:
+- startFocus
+- pauseFocus
+- resumeFocus
+- resetFocus
+- getFocusStats
+
+Habits:
+- createHabit
+- updateHabit
+- deleteHabit
+- completeHabit
+- getHabitStats
+
+Calendar:
+- createCalendarEvent
+- listCalendarEvents
+
+Notes:
+- createNote
+- updateNote
+- deleteNote
+- searchNotes
+
+Water:
+- addWater
+- getWaterStats
+
+Sleep:
+- createSleepRecord
+- updateSleepRecord
+- getSleepStats
+
+Reports:
+- getDailyReport
+- getWeeklyReport
+- getMonthlyReport
+
+Settings:
+- updateSettings
+- getSettings
+
+The actual tool implementation must match the existing application's data model.
+
+### E. Permissions and Confirmation
+
+The AI must respect application permissions.
+
+For destructive or irreversible actions, request user confirmation.
+
+Never allow the AI to bypass authentication or database security.
+
+### F. AI Conversation Interface
+
+Required interface elements:
+
+- AI Nuvio identity.
+- New conversation.
+- Conversation history.
+- Message input.
+- Send button.
+- Loading indicator.
+- Error handling.
+- Clear conversation.
+- Settings.
+- Tool execution feedback.
+
+Show users which actions were executed.
+
+### G. AI Memory
+
+Support an optional user-defined memory summary.
+
+Memory configuration:
+
+- Enable/disable memory.
+- Edit memory summary.
+- Save memory summary.
+- Clear memory summary.
+- Restore default AI settings.
+
+Only include memory in AI requests when the user enables it.
+
+Do not store passwords or sensitive credentials in AI memory.
+
+### H. AI Skills
+
+Support configurable skills:
+
+- Planning and organization.
+- Study coach.
+- Writing and editing.
+- Nuvio application expert.
+
+Each skill should have a clear scope.
+
+### I. AI Backend
+
+Inspect the existing Vercel AI API integration.
+
+Preserve the current architecture if it works.
+
+Ensure:
+
+- Secure API communication.
+- Server-side credential handling.
+- Proper request validation.
+- Error handling.
+- Timeout handling.
+- Conversation context management.
+- Structured tool calling.
+- Safe execution of application actions.
+
+Never place private API credentials in frontend JavaScript.
+
+---
+
+## MODULE 12 — SETTINGS
+
+Build a complete settings center.
+
+Organize settings into logical groups.
+
+A. Appearance:
+- Light mode.
+- Dark mode.
+- Theme preferences.
+
+B. Language:
+- Arabic.
+- English.
+- Correct RTL/LTR behavior.
+
+C. Focus:
+- Pomodoro duration.
+- Short break duration.
+- Long break duration.
+
+D. Notifications:
+- Timer completion.
+- Task reminders.
+- Habit reminders.
+- Optional hydration reminders.
+
+E. Data Management:
+- Export data.
+- Import data.
+- Clear application data.
+- Validate imported files.
+- Confirm destructive operations.
+
+F. Account:
+- Sign in.
+- Sign out.
+- Account information.
+- Synchronization status.
+
+G. About:
+- Nuvio branding.
+- Application version.
+- Product information.
+
+All settings must actually affect application behavior.
+
+---
+
+# 5. AUTHENTICATION & CLOUD SYNCHRONIZATION
+
+Supabase is an important part of the existing architecture.
+
+Inspect the existing authentication and database implementation before changing anything.
+
+Required behavior:
+
+- User registration.
+- User login.
+- User logout.
+- Session persistence.
+- Password recovery if supported.
+- Cloud data synchronization.
+- User-specific records.
+- Multi-device access.
+
+Critical requirement:
+
+A user's data must remain consistent when using the same account on multiple devices.
+
+Examples:
+
+1. Create a task on the laptop.
+2. Open Nuvio on the phone.
+3. The new task should appear.
+4. Complete the task on the phone.
+5. The laptop should reflect the updated status.
+
+Database requirements:
+
+- Correct user ownership.
+- Appropriate primary keys.
+- Foreign keys where needed.
+- Row Level Security.
+- Secure authorization.
+- Correct database indexes.
+- Reliable synchronization.
+- Duplicate prevention.
+- Conflict handling.
+- Offline-aware behavior where feasible.
+
+Never disable Row Level Security merely to make a feature work.
+
+Do not expose Supabase service-role credentials in the browser.
+
+---
+
+# 6. VISUAL DESIGN SYSTEM
+
+The visual identity should communicate a premium, modern, serious productivity platform.
+
+Design direction:
+
+- Minimal.
+- Premium.
+- Modern.
+- Professional.
+- Technologically advanced.
+- Calm.
+- Functional.
+
+Avoid childish interfaces, excessive gradients, unnecessary decorations, and generic AI-generated dashboard aesthetics.
+
+### Color System
+
+Use the existing Nuvio visual identity as the starting point.
+
+Primary surfaces:
+- Deep charcoal.
+- Near-black.
+- Dark neutral backgrounds.
+
+Secondary surfaces:
+- Elevated dark cards.
+- Subtle borders.
+- Clear surface hierarchy.
+
+Accent colors:
+- Controlled blue or cyan accents for productivity and information.
+- Restrained red accents for important AI-related elements and critical states.
+- Green for successful completion.
+- Amber for warnings.
+
+Do not introduce arbitrary colors throughout the application.
+
+Create reusable design tokens.
+
+### Typography
+
+Use Arabic-friendly typography.
+
+Suggested fonts:
+- IBM Plex Sans Arabic.
+- Noto Sans Arabic.
+- Inter for English and Latin characters.
+
+Typography must have a clear hierarchy.
+
+### Components
+
+Build a consistent component library:
+
+- Buttons.
+- Inputs.
+- Select menus.
+- Cards.
+- Dialogs.
+- Dropdowns.
+- Navigation items.
+- Progress indicators.
+- Charts.
+- Notifications.
+- Empty states.
+- Loading states.
+- Tooltips.
+- Confirmation dialogs.
+
+### Layout
+
+Desktop:
+- Persistent navigation.
+- Structured content area.
+- Appropriate information density.
+
+Mobile:
+- Responsive navigation.
+- Compact cards.
+- Comfortable touch targets.
+- Proper spacing.
+- No horizontal overflow.
+- Readable typography.
+
+The design must work on:
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile phones.
+
+Pay particular attention to narrow mobile screens.
+
+### Motion
+
+Use subtle animations:
+
+- Page transitions.
+- Hover feedback.
+- Modal transitions.
+- Button feedback.
+- Loading animations.
+- Progress transitions.
+
+Avoid excessive motion and unnecessary animation.
+
+Respect reduced-motion preferences.
+
+---
+
+# 7. NAVIGATION ARCHITECTURE
+
+The primary navigation should provide access to:
+
+1. Dashboard.
+2. Tasks.
+3. Focus.
+4. Calendar.
+5. Reports.
+6. Daily Habits.
+7. Prayer Times.
+8. Sleep Tracker.
+9. Water Tracker.
+10. Notes.
+11. Settings.
+
+AI Nuvio should have a distinctive and recognizable entry point.
+
+Keep navigation consistent across all pages.
+
+The mobile navigation must be redesigned for usability rather than simply shrinking the desktop sidebar.
+
+---
+
+# 8. TECHNICAL ARCHITECTURE
+
+Before changing technologies, inspect the existing implementation.
+
+Determine:
+
+- Frontend framework.
+- Application entry points.
+- Component organization.
+- State management.
+- Database structure.
+- Authentication flow.
+- API architecture.
+- Deployment configuration.
+- Build process.
+- Environment variables.
+
+Preserve the current working stack wherever practical.
+
+If architectural improvements are required, document:
+
+1. Existing implementation.
+2. Identified problem.
+3. Proposed solution.
+4. Migration risks.
+5. Compatibility requirements.
+
+Use modular architecture.
+
+Separate:
+
+- UI components.
+- Application logic.
+- Data access.
+- Authentication.
+- AI integration.
+- Utilities.
+- Configuration.
+
+Avoid massive monolithic files.
+
+Avoid duplicated business logic.
+
+Use reusable services and components.
+
+---
+
+# 9. PERFORMANCE & RELIABILITY
+
+Optimize the application for real-world usage.
+
+Requirements:
+
+- Fast initial loading.
+- Efficient rendering.
+- Optimized assets.
+- Minimal unnecessary dependencies.
+- Lazy loading where appropriate.
+- Efficient database queries.
+- Correct caching.
+- Error boundaries where supported.
+- Robust state recovery.
+- Stable navigation.
+
+Ensure that:
+
+- Refreshing the page does not erase saved information.
+- Switching tabs does not reset focus sessions.
+- Navigating between pages does not unexpectedly reset application state.
+- Network failures do not silently destroy user changes.
+- Synchronization failures are visible to the user.
+
+---
+
+# 10. SECURITY
+
+Perform a security review.
+
+Check:
+
+- Authentication.
+- Authorization.
+- Supabase RLS policies.
+- API key exposure.
+- Input validation.
+- Output sanitization.
+- AI tool permissions.
+- Destructive operations.
+- User data isolation.
+- Import file validation.
+- Error message information leakage.
+
+Never trust AI-generated parameters without validation.
+
+Never allow a client to execute privileged database operations directly.
+
+---
+
+# 11. ACCESSIBILITY & INTERNATIONALIZATION
+
+Ensure:
+
+- Proper semantic HTML.
+- Keyboard accessibility.
+- Visible focus states.
+- Accessible labels.
+- Sufficient contrast.
+- Screen-reader-friendly controls.
+- RTL support.
+- LTR support.
+- Correct Arabic punctuation and alignment.
+- Correct date and time formatting.
+
+Do not implement Arabic support by simply reversing the layout.
+
+Each component must correctly support its direction.
+
+---
+
+# 12. QUALITY ASSURANCE
+
+Test every major module.
+
+Functional tests:
+
+- Task creation and editing.
+- Task completion.
+- Task filtering.
+- Focus timer.
+- Timer recovery.
+- Calendar scheduling.
+- Report calculations.
+- Habit tracking.
+- Prayer time configuration.
+- Sleep calculations.
+- Water tracking.
+- Note editing.
+- AI tool execution.
+- Authentication.
+- Cloud synchronization.
+- Data export and import.
+- Settings persistence.
+
+Integration tests:
+
+- Dashboard reflects task changes.
+- Reports reflect completed tasks.
+- Calendar reflects scheduled tasks.
+- AI actions update the actual application.
+- Synchronization works across devices.
+- User data remains isolated.
+
+Responsive tests:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+Browser tests:
+
+- Chrome.
+- Edge.
+- Mobile Chrome.
+
+Check the browser console and network requests.
+
+Fix all critical errors before considering a phase complete.
+
+---
+
+# 13. DEVELOPMENT ROADMAP
+
+Work in the following order.
+
+## PHASE 01 — COMPLETE TECHNICAL AUDIT
+
+Inspect the entire existing project.
+
+Deliver:
+
+- Architecture overview.
+- File structure.
+- Technology stack.
+- Database schema.
+- API integrations.
+- Authentication flow.
+- Existing feature inventory.
+- Bugs and weaknesses.
+- Security concerns.
+- Performance concerns.
+
+Do not modify source code during this phase.
+
+## PHASE 02 — UI/UX AUDIT
+
+Analyze every existing page.
+
+Identify:
+
+- Design inconsistencies.
+- Poor navigation.
+- Responsive problems.
+- Accessibility problems.
+- Unclear interactions.
+- Unnecessary interface elements.
+
+Produce a detailed redesign proposal.
+
+Preserve the Nuvio identity.
+
+## PHASE 03 — FOUNDATION & ARCHITECTURE
+
+Improve the shared foundations.
+
+- Component architecture.
+- Design tokens.
+- Shared utilities.
+- Application state.
+- Data access.
+- Error handling.
+- Loading states.
+
+Do not break existing functionality.
+
+## PHASE 04 — CORE PRODUCT MODULES
+
+Improve and test:
+
+- Dashboard.
+- Tasks.
+- Focus.
+- Calendar.
+- Reports.
+
+## PHASE 05 — PERSONAL TRACKING
+
+Improve and test:
+
+- Habits.
+- Prayer Times.
+- Sleep Tracker.
+- Water Tracker.
+- Notes.
+
+## PHASE 06 — AI NUVIO
+
+Improve the AI integration.
+
+Implement reliable structured tool execution, multi-action workflows, conversation management, permission handling, and application context.
+
+Test real operations rather than merely generating chatbot responses.
+
+## PHASE 07 — AUTHENTICATION & SYNCHRONIZATION
+
+Audit and improve:
+
+- Supabase authentication.
+- User data ownership.
+- Database access.
+- Cloud synchronization.
+- Multi-device consistency.
+
+## PHASE 08 — FINAL POLISH
+
+Complete:
+
+- Responsive design.
+- Performance optimization.
+- Accessibility.
+- Security review.
+- Error handling.
+- Cross-browser testing.
+
+## PHASE 09 — FINAL RELEASE
+
+Prepare the project for production.
+
+Deliver:
+
+- Final source code.
+- Build verification.
+- Deployment instructions.
+- Environment configuration documentation.
+- Database migration documentation if required.
+- Testing report.
+- Known limitations.
+- Final feature checklist.
+
+---
+
+# 14. EXECUTION PROTOCOL
+
+IMPORTANT: Do not attempt to rebuild the entire application in one uncontrolled operation.
+
+Work incrementally.
+
+For each phase:
+
+1. Inspect the relevant source files.
+2. Identify existing functionality.
+3. Explain the proposed changes.
+4. Implement the changes.
+5. Test the implementation.
+6. Fix discovered problems.
+7. Verify that existing functionality remains intact.
+8. Summarize the completed work.
+
+Do not move to the next phase until the current phase has been reviewed and verified.
+
+Do not create fake buttons, fake charts, placeholder functionality, or disconnected UI components.
+
+Do not claim that a backend feature is implemented when only its interface exists.
+
+If something cannot be implemented with the available access or infrastructure, explain exactly why.
+
+---
+
+# 15. FINAL PRODUCT VISION
+
+The final Nuvio experience should feel like a unified personal command center.
+
+The user should be able to open one application and immediately understand:
+
+- What needs to be done today.
+- What is currently in progress.
+- How much time has been spent focusing.
+- Which tasks are overdue.
+- How daily habits are progressing.
+- What the upcoming schedule looks like.
+- What the productivity trends indicate.
+- What the next prayer time is.
+- How personal tracking records are progressing.
+- How AI Nuvio can help execute the next action.
+
+The AI assistant must be integrated into the actual application rather than existing as an isolated chat interface.
+
+The entire product must be consistent, responsive, reliable, secure, and data-driven.
+
+The highest priorities are:
+
+1. Functional correctness.
+2. Data integrity.
+3. Reliable synchronization.
+4. Excellent user experience.
+5. Professional visual quality.
+6. Intelligent AI integration.
+7. Performance and maintainability.
+
+---
+
+# 16. FIRST TASK — START HERE
+
+Start with PHASE 01 only.
+
+I want a comprehensive technical audit of the existing Nuvio application.
+
+Inspect all available source files and compare the actual implementation against this specification.
+
+Provide:
+
+A. Complete existing architecture.
+
+B. Complete feature inventory.
+
+C. Missing or incomplete functionality.
+
+D. Critical bugs.
+
+E. Database and synchronization assessment.
+
+F. AI architecture assessment.
+
+G. UI/UX assessment.
+
+H. Security assessment.
+
+I. Performance assessment.
+
+J. Prioritized development roadmap.
+
+For every finding, identify the affected file or component whenever source access allows it.
+
+Classify findings by:
+
+- Critical.
+- High.
+- Medium.
+- Low.
+
+Do not start rebuilding the application yet.
+
+Do not modify or delete existing code during the audit.
+
+Finish by presenting a clear implementation plan for approval.
+
+Your first response must focus entirely on understanding the existing Nuvio project, not generating a new generic application.

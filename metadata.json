@@ -1,0 +1,6 @@
+{
+  "name": "Nuvio — نظام التشغيل الشخصي للإنتاجية",
+  "description": "نظام تشغيل شخصي متكامل لإدارة المهام والتركيز والتقويم والتقارير والعادات ومواقيت الصلاة والنوم والمياه والملاحظات مع المساعد الذكي AI Nuvio.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
