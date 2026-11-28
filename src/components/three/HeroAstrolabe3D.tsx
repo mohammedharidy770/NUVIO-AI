@@ -373,7 +373,8 @@ export function HeroAstrolabe3D({
 
     let frameId = 0;
     let disposed = false;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
     let speedMul = 1;
 
     function afterDraw(cb: () => void) {
@@ -404,8 +405,9 @@ export function HeroAstrolabe3D({
         return;
       }
 
-      const delta = Math.min(0.1, clock.getDelta());
-      const elapsed = clock.getElapsedTime();
+      timer.update();
+      const delta = Math.min(0.1, timer.getDelta());
+      const elapsed = timer.getElapsed();
       const isDark = themeRef.current === 'dark';
 
       const progressNorm = Math.max(0, Math.min(1, progressRef.current / 100));
@@ -461,6 +463,7 @@ export function HeroAstrolabe3D({
 
     return () => {
       disposed = true;
+      timer.dispose();
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       mount.removeEventListener('pointerdown', onPointerDown);
