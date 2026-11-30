@@ -209,10 +209,21 @@ export interface NuvioSettings {
   };
 }
 
+export interface TaskCompletionLog {
+  id: string;
+  taskId: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  completedAt: string;
+  category: string;
+  priority: TaskPriority;
+}
+
 export interface NuvioWorkspaceState {
   version: number;
   updatedAt: string;
   tasks: Task[];
+  taskCompletions: TaskCompletionLog[];
   focusTimer: FocusTimerState;
   focusSessions: FocusSession[];
   habits: Habit[];
