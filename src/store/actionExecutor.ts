@@ -115,6 +115,58 @@ export function applyToolActionToState(
   const args = action.args || {};
 
   switch (action.toolName) {
+    case 'createTasksBatch': {
+      const items = Array.isArray(args.tasks) ? args.tasks.slice(0, 50) as Record<string, unknown>[] : [];
+      if (items.length === 0) {
+        return { nextState: prev, summary: isAr ? 'لم يتم العثور على مهام صالحة في الجدول' : 'No valid tasks were found in the schedule', ok: false };
+      }
+
+      const createdTasks: Task[] = items
+        .filter((item) => asString(item.title))
+        .map((item) => {
+          const dueDate = normalizeDateInput(item.dueDate || item.date, getTodayKey());
+          const startDate = normalizeDateInput(item.startDate || item.date, dueDate);
+          return {
+            id: createId('task'),
+            title: asString(item.title),
+            description: asString(item.description),
+            category: asString(item.category, isAr ? 'عام' : 'General'),
+            priority: normalizePriority(item.priority),
+            status: 'pending' as TaskStatus,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            startDate,
+            dueDate,
+            startTime: asString(item.startTime || item.time),
+            estimatedDuration: Math.max(1, Math.min(1440, asNumber(item.estimatedDuration ?? item.durationMinutes, 30))),
+            actualDuration: 0,
+            recurrence: normalizeRecurrence(item.recurrence),
+            reminder: Boolean(item.reminder),
+            reminderTime: asString(item.reminderTime),
+            autoStartFocus: Boolean(asString(item.startTime || item.time)),
+            tags: Array.isArray(item.tags) ? item.tags.map((tag) => String(tag).trim()).filter(Boolean) : [],
+            completedAt: null,
+            history: [{
+              id: createId('hist'),
+              timestamp: nowIso,
+              action: isAr ? 'تم إنشاء المهمة من جدول' : 'Task created from schedule',
+            }],
+          };
+        });
+
+      if (createdTasks.length === 0) {
+        return { nextState: prev, summary: isAr ? 'كل صفوف الجدول كانت بدون عنوان واضح' : 'No schedule rows had valid titles', ok: false };
+      }
+
+      return {
+        nextState: { ...prev, updatedAt: nowIso, tasks: [...createdTasks, ...prev.tasks] },
+        summary: isAr
+          ? `تم إنشاء ${createdTasks.length} مهمة من الجدول بالكامل`
+          : `Created all ${createdTasks.length} schedule items`,
+        ok: true,
+      };
+    }
+
     case 'createTask':
     case 'createCalendarEvent': {
       const title = asString(args.title);
