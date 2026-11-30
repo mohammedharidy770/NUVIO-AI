@@ -4,6 +4,112 @@ import type { AiSkillId, NuvioWorkspaceState } from '../src/types/nuvio.ts';
 import { applyToolActionToState } from '../src/store/actionExecutor.ts';
 import { getTodayKey, getLastNDaysKeys, isTaskOverdue } from '../src/utils/dates.ts';
 
+
+function parseScheduleClock(value: string, inheritedMarker = ''): number | null {
+  const match = value.match(/(\d{1,2}):(\d{2})\s*(صباحًا|صباحا|مساءً|مساء|ص|م|ظ)?/i);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  const marker = (match[3] || inheritedMarker).toLowerCase();
+  if (marker.startsWith('ص')) hour = hour % 12;
+  else if (marker.startsWith('م')) hour = (hour % 12) + 12;
+  else if (marker === 'ظ') hour = hour === 12 ? 12 : hour + 12;
+  return hour * 60 + minute;
+}
+
+function parseScheduleDuration(value: string): number {
+  const minutes = value.match(/(\d{1,3})\s*دقيق/);
+  if (minutes) return Number(minutes[1]);
+  if (/ساعة\s*(?:ونصف|ونص)|ساعة\s*و\s*نصف/.test(value)) return 90;
+  if (/ساعتين|ساعتان/.test(value)) return 120;
+  if (/نصف\s*ساعة/.test(value)) return 30;
+  if (/ساعة/.test(value)) return 60;
+  return 30;
+}
+
+function isScheduleTimeCell(value: string): boolean {
+  return /\d{1,2}:\d{2}\s*(?:ص|م|ظ)?\s*[–—-]\s*\d{1,2}:\d{2}/i.test(value)
+    || /(?:بعد الصلاة|بعدها|حتى\s+\d{1,2}:\d{2}|عند أذان|بعد أذان|قبل أذان)/i.test(value);
+}
+
+function parseScheduleRows(message: string): Array<Record<string, unknown>> {
+  const lines = message.replace(/&nbsp;|&#x20;/gi, ' ').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const pairs: Array<{ time: string; title: string }> = [];
+  let pendingTime = '';
+
+  const clean = (value: string) => value.replace(/^\s*[-*+]\s*/, '').replace(/\*\*/g, '').replace(/\x60/g, '').replace(/<[^>]*>/g, '').trim();
+  const isHeaderOrDivider = (value: string) => !value || /^:?-{2,}:?$/.test(value) || /^(الوقت|المهمة|time|task)$/i.test(value);
+
+  for (const rawLine of lines) {
+    const cells = rawLine.includes('|')
+      ? rawLine.split('|').map(clean).filter((cell) => !isHeaderOrDivider(cell))
+      : [clean(rawLine)].filter((cell) => !isHeaderOrDivider(cell));
+    if (cells.length === 0) continue;
+
+    const timeIndex = cells.findIndex(isScheduleTimeCell);
+    if (timeIndex >= 0) {
+      const time = cells[timeIndex];
+      const title = cells.find((cell, index) => index !== timeIndex && !isScheduleTimeCell(cell));
+      if (title) {
+        pairs.push({ time, title });
+        pendingTime = '';
+      } else pendingTime = time;
+      continue;
+    }
+
+    if (pendingTime) {
+      const title = cells.find((cell) => !isScheduleTimeCell(cell));
+      if (title && !/^(جدول اليوم|جدول|الجدول)$/i.test(title)) {
+        pairs.push({ time: pendingTime, title });
+        pendingTime = '';
+      }
+      continue;
+    }
+
+    const combined = rawLine.match(/((?:\d{1,2}:\d{2}.*?(?:[–—-].*?\d{1,2}:\d{2}\s*(?:ص|م|ظ)?))|(?:بعد الصلاة|بعدها|حتى\s+\d{1,2}:\d{2}|عند أذان[^|]*?))\s*[|–—-]?\s+(.+)$/i);
+    if (combined) {
+      const title = clean(combined[2]);
+      if (title && !isHeaderOrDivider(title)) pairs.push({ time: clean(combined[1]), title });
+    }
+  }
+
+  const seen = new Set<string>();
+  return pairs.slice(0, 50).filter(({ title }) => {
+    const key = title.replace(/\s+/g, ' ').toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).map(({ time, title }) => {
+    const range = time.match(/(\d{1,2}:\d{2})\s*(صباحًا|صباحا|مساءً|مساء|ص|م|ظ)?\s*[–—-]\s*(\d{1,2}:\d{2})\s*(صباحًا|صباحا|مساءً|مساء|ص|م|ظ)?/i);
+    let startTime = '';
+    let duration = parseScheduleDuration(title + ' ' + time);
+    if (range) {
+      const startMarker = range[2] || range[4] || '';
+      const endMarker = range[4] || range[2] || '';
+      const startMinutes = parseScheduleClock(range[1] + ' ' + startMarker);
+      let endMinutes = parseScheduleClock(range[3] + ' ' + endMarker);
+      if (startMinutes !== null && endMinutes !== null) {
+        if (endMinutes <= startMinutes) endMinutes += 24 * 60;
+        duration = Math.max(1, endMinutes - startMinutes);
+        startTime = String(Math.floor(startMinutes / 60)).padStart(2, '0') + ':' + String(startMinutes % 60).padStart(2, '0');
+      }
+    }
+    const isStudy = /حديث|توحيد|كيمياء|فيزياء|نحو|أحياء|احياء|استاتيكا|مذاكرة|مراجعة|درس|فقه|تفسير|بلاغة|صرف|أدب/i.test(title);
+    const isRest = /راحة|نوم|استحمام|إفطار|فطار|وقت مفتوح/i.test(title);
+    const isPrayer = /صلاة|أذان|الفجر|الظهر|العصر|المغرب|العشاء/i.test(title);
+    return {
+      title,
+      description: 'موعد الجدول: ' + time,
+      category: isStudy ? 'دراسة' : isPrayer ? 'عبادة' : isRest ? 'راحة' : 'شخصي',
+      startTime,
+      estimatedDuration: duration,
+      priority: isStudy ? 'high' : 'medium',
+      recurrence: 'none',
+    };
+  });
+}
+
 let cachedAi: GoogleGenAI | null = null;
 
 function getAiClient(): GoogleGenAI {
@@ -627,6 +733,21 @@ export async function runAiNuvioTurn(params: {
   memorySummary: string;
   state: NuvioWorkspaceState;
 }): Promise<AiChatResult> {
+  const scheduleIntent = /(?:جدول|الجدول|مواعيد اليوم|timetable|schedule)/i.test(params.message)
+    && /(?:ضيف|أضف|اضف|اعمل|أنشئ|انشئ|سجل|حط|create|add|save|في المهام)/i.test(params.message);
+  const parsedSchedule = scheduleIntent ? parseScheduleRows(params.message) : [];
+  if (parsedSchedule.length >= 4) {
+    const outcome = applyToolActionToState(params.state, { toolName: 'createTasksBatch', args: { tasks: parsedSchedule } });
+    if (outcome.ok) {
+      const actionId = 'act_schedule_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      return {
+        reply: params.state.settings.language === 'ar' ? 'تمت إضافة الجدول بالكامل: ' + parsedSchedule.length + ' مهمة.' : 'The full schedule was added: ' + parsedSchedule.length + ' tasks.',
+        executedActions: [{ actionId, toolName: 'createTasksBatch', summary: outcome.summary, args: { tasks: parsedSchedule } }],
+        pendingConfirmations: [],
+      };
+    }
+  }
+
   const ai = getAiClient();
   let workingState = params.state;
   const executedActions: AiChatResult['executedActions'] = [];
