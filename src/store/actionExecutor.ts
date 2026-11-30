@@ -8,6 +8,7 @@ import type {
   SleepQuality,
   SleepRecord,
   Task,
+  TaskCompletionLog,
   TaskPriority,
   TaskRecurrence,
   TaskStatus,
@@ -53,6 +54,19 @@ function normalizeDateInput(val: unknown, fallback = ''): string {
   if (s === 'tomorrow' || s === 'غدا' || s === 'غداً' || s === 'بكرة') return addDays(getTodayKey(), 1);
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   return fallback;
+}
+
+
+function makeTaskCompletion(task: Task, completedAt: string): TaskCompletionLog {
+  return {
+    id: `${task.id}_${completedAt.slice(0, 10)}`,
+    taskId: task.id,
+    title: task.title,
+    date: completedAt.slice(0, 10),
+    completedAt,
+    category: task.category,
+    priority: task.priority,
+  };
 }
 
 function findTaskByQuery(tasks: Task[], id?: string, query?: string): Task | undefined {
@@ -180,6 +194,11 @@ export function applyToolActionToState(
         nextState: {
           ...prev,
           updatedAt: nowIso,
+          taskCompletions: updated.status === 'completed' && target.status !== 'completed'
+            ? [...(prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${nowIso.slice(0, 10)}`), makeTaskCompletion(updated, nowIso)]
+            : updated.status !== 'completed' && target.status === 'completed'
+              ? (prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${(target.completedAt || nowIso).slice(0, 10)}`)
+              : (prev.taskCompletions || []),
           tasks: prev.tasks.map((t) => (t.id === target.id ? updated : t)),
         },
         summary: isAr ? `تم تحديث المهمة: ${updated.title}` : `Updated task: ${updated.title}`,
@@ -206,6 +225,7 @@ export function applyToolActionToState(
         nextState: {
           ...prev,
           updatedAt: nowIso,
+          taskCompletions: [...(prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${nowIso.slice(0, 10)}`), makeTaskCompletion(completed, nowIso)],
           tasks: prev.tasks.map((t) => (t.id === target.id ? completed : t)),
         },
         summary: isAr ? `تم إكمال المهمة: ${target.title}` : `Completed task: ${target.title}`,
