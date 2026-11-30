@@ -339,7 +339,7 @@ export const NUVIO_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   // Calendar
   {
     name: 'createCalendarEvent',
-    description: 'Schedule a dated task/event on the Nuvio calendar.',
+    description: 'Add the requested task or activity to the Nuvio calendar/schedule. Use this when the user says put it in the schedule, add it to the calendar, schedule it, or uses a follow-up such as خده في الجدول / حطه في التقويم. Resolve pronouns and the task title from recent conversation history. If no date is stated, use today; if no time is stated, leave startTime empty. Do not merely acknowledge: call this tool.',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -701,6 +701,7 @@ function buildSystemInstruction(
     'Rules:',
     '1. Whenever the user asks to create, update, complete, delete, start/pause focus, log water/sleep, read tasks/reports, or change settings, ALWAYS invoke the corresponding function tools rather than only replying with text.',
     '2. If the user pastes a schedule, timetable, table, agenda, or a list containing multiple activities, create every single row as a task using createTasksBatch. Do not decide what counts as work or study: breaks, prayers, shopping, exercise, meals, sleep, transport, appointments, and free time must all be included. Preserve the original order and include each row exactly once. Never stop after the first few rows. If a time is relative (after prayer, after that, until sunset), keep the timing phrase in the description instead of dropping the row.',
+    '3. Distinguish Tasks from Calendar: if the user asks to create a task, use createTask. If the user asks to put/schedule an existing or just-mentioned task in the calendar (including short Egyptian Arabic follow-ups like خده في الجدول، حطه في التقويم، دخله الجدول، نزله في الجدول), resolve what "it" refers to from recent conversation history and call createCalendarEvent. If the date is omitted, use today. If the time is omitted, leave it empty. Never reply as if scheduled unless the calendar tool was actually called successfully.',
     '3. If the user requests multiple independent actions, call all needed tools cleanly.',
     '4. Never fabricate statistics or tasks. Use listTasks / getDailyReport / getWeeklyReport to inspect real user data.',
     '5. For destructive actions (deleteTask, deleteHabit, deleteNote), calling the tool will pause for user confirmation automatically—explain clearly what awaits confirmation.',
@@ -733,8 +734,8 @@ export async function runAiNuvioTurn(params: {
   memorySummary: string;
   state: NuvioWorkspaceState;
 }): Promise<AiChatResult> {
-  const scheduleIntent = /(?:جدول|الجدول|مواعيد اليوم|timetable|schedule)/i.test(params.message)
-    && /(?:ضيف|أضف|اضف|اعمل|أنشئ|انشئ|سجل|حط|create|add|save|في المهام)/i.test(params.message);
+  const scheduleIntent = /(?:جدول|الجدول|مواعيد اليوم|التقويم|calendar|timetable|schedule)/i.test(params.message)
+    && /(?:ضيف|أضف|اضف|ضيفه|أضفه|أضفها|خد|خده|خدها|دخّل|دخله|دخلها|حط|حطه|حطها|نزّل|نزله|نزّلها|اعمل|أنشئ|انشئ|سجل|create|add|put|save|في المهام|في الجدول)/i.test(params.message);
   const parsedSchedule = scheduleIntent ? parseScheduleRows(params.message) : [];
   if (parsedSchedule.length >= 4) {
     const outcome = applyToolActionToState(params.state, { toolName: 'createTasksBatch', args: { tasks: parsedSchedule } });
