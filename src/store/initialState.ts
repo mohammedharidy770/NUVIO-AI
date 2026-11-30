@@ -10,6 +10,7 @@ export function createInitialWorkspaceState(): NuvioWorkspaceState {
     version: 1,
     updatedAt: nowIso,
     tasks: [],
+    taskCompletions: [],
     focusTimer: {
       mode: 'pomodoro',
       isRunning: false,
