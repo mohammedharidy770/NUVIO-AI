@@ -75,9 +75,9 @@ function parseScheduleRows(message: string): Array<Record<string, unknown>> {
   }
 
   const seen = new Set<string>();
-  return pairs.slice(0, 50).filter(({ title }) => {
-    const key = title.replace(/\s+/g, ' ').toLowerCase();
-    if (!key || seen.has(key)) return false;
+  return pairs.slice(0, 50).filter(({ time, title }) => {
+    const key = time.replace(/\s+/g, ' ').toLowerCase() + '|' + title.replace(/\s+/g, ' ').toLowerCase();
+    if (!title.trim() || seen.has(key)) return false;
     seen.add(key);
     return true;
   }).map(({ time, title }) => {
