@@ -13,6 +13,7 @@ import type {
   PrayerConfig,
   SleepRecord,
   Task,
+  TaskCompletionLog,
   WaterUnit,
 } from '../types/nuvio';
 import { createInitialWorkspaceState } from './initialState';
@@ -97,15 +98,57 @@ interface NuvioContextValue {
 
 const NuvioContext = createContext<NuvioContextValue | null>(null);
 
+
+function makeTaskCompletion(task: Task, completedAt: string): TaskCompletionLog {
+  return {
+    id: `${task.id}_${completedAt.slice(0, 10)}`,
+    taskId: task.id,
+    title: task.title,
+    date: completedAt.slice(0, 10),
+    completedAt,
+    category: task.category,
+    priority: task.priority,
+  };
+}
+
+function normalizeTaskWorkspace(workspace: NuvioWorkspaceState): NuvioWorkspaceState {
+  const today = getTodayKey();
+  const existing = Array.isArray(workspace.taskCompletions) ? workspace.taskCompletions : [];
+  const legacy = workspace.tasks
+    .filter((task) => task.status === 'completed' && task.completedAt)
+    .map((task) => makeTaskCompletion(task, task.completedAt as string));
+  const completionMap = new Map<string, TaskCompletionLog>();
+  [...existing, ...legacy].forEach((entry) => completionMap.set(entry.id, entry));
+  const taskCompletions = Array.from(completionMap.values()).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
+  const tasks = workspace.tasks.flatMap((task) => {
+    const completedDate = task.completedAt?.slice(0, 10);
+    if (task.status !== 'completed' || !completedDate || completedDate >= today) return [task];
+    if (task.recurrence === 'daily') {
+      return [{
+        ...task,
+        status: 'pending' as const,
+        completedAt: null,
+        startDate: today,
+        dueDate: today,
+        actualDuration: 0,
+        updatedAt: new Date().toISOString(),
+      }];
+    }
+    return [];
+  });
+  return { ...workspace, tasks, taskCompletions };
+}
+
 function loadPersistedState(): NuvioWorkspaceState {
   const base = createInitialWorkspaceState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<NuvioWorkspaceState>;
-    return {
+    return normalizeTaskWorkspace({
       ...base,
       ...parsed,
+      taskCompletions: parsed.taskCompletions || [],
       focusTimer: { ...base.focusTimer, ...(parsed.focusTimer || {}) },
       prayer: { ...base.prayer, ...(parsed.prayer || {}) },
       water: { ...base.water, ...(parsed.water || {}) },
@@ -122,7 +165,7 @@ function loadPersistedState(): NuvioWorkspaceState {
           ...(parsed.settings?.notifications || {}),
         },
       },
-    };
+    });
   } catch {
     return base;
   }
@@ -212,6 +255,27 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
     html.dir = state.settings.language === 'ar' ? 'rtl' : 'ltr';
     html.classList.toggle('dark', state.settings.theme === 'dark');
   }, [state]);
+
+  // Archive completed tasks from previous days without deleting their independent completion records.
+  useEffect(() => {
+    const reconcileTaskDay = () => {
+      setState((prev) => {
+        const normalized = normalizeTaskWorkspace(prev);
+        const changed =
+          normalized.tasks.length !== prev.tasks.length ||
+          normalized.tasks.some((task, index) => task !== prev.tasks[index]) ||
+          normalized.taskCompletions.length !== (prev.taskCompletions || []).length;
+        return changed ? { ...normalized, updatedAt: new Date().toISOString() } : prev;
+      });
+    };
+    reconcileTaskDay();
+    const timer = window.setInterval(reconcileTaskDay, 60_000);
+    window.addEventListener('focus', reconcileTaskDay);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', reconcileTaskDay);
+    };
+  }, []);
 
   // Timestamp-based Focus Timer engine (resilient across tabs, navigation, suspension, refresh)
   const reconcileFocusTimer = useCallback(() => {
@@ -629,12 +693,19 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
     const nowIso = new Date().toISOString();
     setState((prev) => {
       const isAr = prev.settings.language === 'ar';
+      const target = prev.tasks.find((task) => task.id === id);
+      if (!target) return prev;
+      const completing = target.status !== 'completed';
+      const logId = `${id}_${nowIso.slice(0, 10)}`;
+      const taskCompletions = completing
+        ? [...(prev.taskCompletions || []).filter((entry) => entry.id !== logId), makeTaskCompletion(target, nowIso)]
+        : (prev.taskCompletions || []).filter((entry) => entry.id !== logId);
       return {
         ...prev,
         updatedAt: nowIso,
+        taskCompletions,
         tasks: prev.tasks.map((t) => {
           if (t.id !== id) return t;
-          const completing = t.status !== 'completed';
           return {
             ...t,
             status: completing ? 'completed' : 'pending',
@@ -1093,7 +1164,7 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
       if (error) throw error;
 
       if (data?.state) {
-        const remote = data.state as NuvioWorkspaceState;
+        const remote = normalizeTaskWorkspace(data.state as NuvioWorkspaceState);
         setState((local) => {
           const localIsEmpty = !local.tasks.length && !local.notes.length && !local.habits.length;
           if (localIsEmpty) return remote;
