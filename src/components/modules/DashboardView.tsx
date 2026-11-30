@@ -67,19 +67,17 @@ export function DashboardView({
   const displayName = state.settings.userName || authUser?.name || '';
 
   const taskStats = useMemo(() => {
-    let completed = 0;
-    let pending = 0;
-    let overdue = 0;
-    for (const t of state.tasks) {
-      const eff = getEffectiveTaskStatus(t, today);
-      if (eff === 'completed') completed++;
-      else if (eff === 'overdue') overdue++;
-      else pending++;
-    }
-    const total = state.tasks.length;
+    const completed = (state.taskCompletions || []).filter((entry) => entry.date === today).length;
+    const todayTasks = state.tasks.filter((task) =>
+      task.status !== 'completed' &&
+      (task.startDate === today || task.dueDate === today || task.createdAt.slice(0, 10) === today)
+    );
+    const pending = todayTasks.filter((task) => task.status === 'pending' || task.status === 'in_progress').length;
+    const overdue = state.tasks.filter((task) => getEffectiveTaskStatus(task, today) === 'overdue').length;
+    const total = completed + todayTasks.length;
     const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
     return { total, completed, pending, overdue, rate };
-  }, [state.tasks, today]);
+  }, [state.tasks, state.taskCompletions, today]);
 
   const currentTask = useMemo(() => {
     const active = state.tasks.find((t) => t.status === 'in_progress');
@@ -115,9 +113,7 @@ export function DashboardView({
     const taskBars = keys.map((key) => {
       const [y, m, d] = key.split('-').map(Number);
       const dayIdx = new Date(y, m - 1, d).getDay();
-      const count = state.tasks.filter(
-        (t) => t.status === 'completed' && t.completedAt?.slice(0, 10) === key
-      ).length;
+      const count = (state.taskCompletions || []).filter((entry) => entry.date === key).length;
       return {
         label: WEEKDAYS_SHORT[lang][dayIdx],
         value: count,
@@ -125,7 +121,7 @@ export function DashboardView({
     });
 
     return { focusBars, taskBars };
-  }, [state.focusSessions, state.tasks, lang]);
+  }, [state.focusSessions, state.taskCompletions, lang]);
 
   const prayerSummary = useMemo(
     () => computePrayerSchedule(state.prayer, now, lang),
