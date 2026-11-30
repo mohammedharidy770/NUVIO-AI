@@ -30,7 +30,7 @@ function parseScheduleDuration(value: string): number {
 
 function isScheduleTimeCell(value: string): boolean {
   return /\d{1,2}:\d{2}\s*(?:ص|م|ظ)?\s*[–—-]\s*\d{1,2}:\d{2}/i.test(value)
-    || /(?:بعد الصلاة|بعدها|حتى\s+\d{1,2}:\d{2}|عند أذان|بعد أذان|قبل أذان)/i.test(value);
+    || /(?:بعد الصلاة|بعدها|بعد (?:الفجر|الظهر|العصر|المغرب|العشاء)|حتى\s+\d{1,2}:\d{2}|عند أذان|بعد أذان|قبل أذان|من أذان)/i.test(value);
 }
 
 function parseScheduleRows(message: string): Array<Record<string, unknown>> {
@@ -39,7 +39,7 @@ function parseScheduleRows(message: string): Array<Record<string, unknown>> {
   let pendingTime = '';
 
   const clean = (value: string) => value.replace(/^\s*[-*+]\s*/, '').replace(/\*\*/g, '').replace(/\x60/g, '').replace(/<[^>]*>/g, '').trim();
-  const isHeaderOrDivider = (value: string) => !value || /^:?-{2,}:?$/.test(value) || /^(الوقت|المهمة|time|task)$/i.test(value);
+  const isHeaderOrDivider = (value: string) => !value || /^[-:\s]+$/.test(value) || /^(الوقت|المهمة|time|task|التوقيت|النشاط)$/i.test(value);
 
   for (const rawLine of lines) {
     const cells = rawLine.includes('|')
