@@ -100,11 +100,12 @@ const NuvioContext = createContext<NuvioContextValue | null>(null);
 
 
 function makeTaskCompletion(task: Task, completedAt: string): TaskCompletionLog {
+  const date = getTodayKey(new Date(completedAt));
   return {
-    id: `${task.id}_${completedAt.slice(0, 10)}`,
+    id: `${task.id}_${date}`,
     taskId: task.id,
     title: task.title,
-    date: completedAt.slice(0, 10),
+    date,
     completedAt,
     category: task.category,
     priority: task.priority,
@@ -121,7 +122,7 @@ function normalizeTaskWorkspace(workspace: NuvioWorkspaceState): NuvioWorkspaceS
   [...existing, ...legacy].forEach((entry) => completionMap.set(entry.id, entry));
   const taskCompletions = Array.from(completionMap.values()).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
   const tasks = workspace.tasks.flatMap((task) => {
-    const completedDate = task.completedAt?.slice(0, 10);
+    const completedDate = task.completedAt ? getTodayKey(new Date(task.completedAt)) : '';
     if (task.status !== 'completed' || !completedDate || completedDate >= today) return [task];
     if (task.recurrence === 'daily') {
       return [{
@@ -696,7 +697,7 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
       const target = prev.tasks.find((task) => task.id === id);
       if (!target) return prev;
       const completing = target.status !== 'completed';
-      const logId = `${id}_${nowIso.slice(0, 10)}`;
+      const logId = `${id}_${getTodayKey()}`;
       const taskCompletions = completing
         ? [...(prev.taskCompletions || []).filter((entry) => entry.id !== logId), makeTaskCompletion(target, nowIso)]
         : (prev.taskCompletions || []).filter((entry) => entry.id !== logId);
@@ -1140,11 +1141,12 @@ export function NuvioProvider({ children }: { children: React.ReactNode }) {
 
   const importWorkspace = useCallback((imported: NuvioWorkspaceState) => {
     const base = createInitialWorkspaceState();
-    setState({
+    setState(normalizeTaskWorkspace({
       ...base,
       ...imported,
+      taskCompletions: imported.taskCompletions || [],
       updatedAt: new Date().toISOString(),
-    });
+    }));
   }, []);
 
   const resetWorkspace = useCallback(() => {
