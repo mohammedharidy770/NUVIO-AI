@@ -42,12 +42,12 @@ export function ReportsView() {
 
   const metrics = useMemo(() => {
     const keySet = new Set(dateKeys);
-    const tasksInRange = state.tasks.filter((t) => {
-      const refDate = t.completedAt?.slice(0, 10) || t.dueDate || t.createdAt.slice(0, 10);
-      return keySet.has(refDate);
-    });
-
-    const completedTasks = tasksInRange.filter((t) => t.status === 'completed');
+    const activeTasksInRange = state.tasks.filter((task) =>
+      task.status !== 'completed' &&
+      [task.createdAt.slice(0, 10), task.startDate, task.dueDate].some((date) => date && keySet.has(date))
+    );
+    const completedTasks = (state.taskCompletions || []).filter((entry) => keySet.has(entry.date));
+    const totalTasksInRange = activeTasksInRange.length + completedTasks.length;
     const overdueTasks = state.tasks.filter((t) => getEffectiveTaskStatus(t, today) === 'overdue');
     const pendingTasks = state.tasks.filter((t) => {
       const eff = getEffectiveTaskStatus(t, today);
@@ -60,10 +60,10 @@ export function ReportsView() {
     const totalFocusMins = focusInRange.reduce((a, b) => a + b.durationMinutes, 0);
     const avgFocusMins = focusInRange.length ? Math.round(totalFocusMins / focusInRange.length) : 0;
     const completionPct =
-      tasksInRange.length > 0 ? Math.round((completedTasks.length / tasksInRange.length) * 100) : 0;
+      totalTasksInRange > 0 ? Math.round((completedTasks.length / totalTasksInRange) * 100) : 0;
 
     return {
-      totalTasks: tasksInRange.length,
+      totalTasks: totalTasksInRange,
       completedCount: completedTasks.length,
       pendingCount: pendingTasks.length,
       overdueCount: overdueTasks.length,
@@ -73,7 +73,7 @@ export function ReportsView() {
       avgFocusMins,
       focusSessionsCount: focusInRange.length,
     };
-  }, [state.tasks, state.focusSessions, dateKeys, today]);
+  }, [state.tasks, state.taskCompletions, state.focusSessions, dateKeys, today]);
 
   const charts = useMemo(() => {
     const sliceKeys = dateKeys.slice(-14);
@@ -86,25 +86,25 @@ export function ReportsView() {
 
     const completedBars = sliceKeys.map((k) => ({
       label: k.slice(5),
-      value: state.tasks.filter((t) => t.status === 'completed' && t.completedAt?.slice(0, 10) === k).length,
+      value: (state.taskCompletions || []).filter((entry) => entry.date === k).length,
     }));
 
     const activityTrend = sliceKeys.map((k) => {
-      const completed = state.tasks.filter((t) => t.status === 'completed' && t.completedAt?.slice(0, 10) === k).length;
+      const completed = (state.taskCompletions || []).filter((entry) => entry.date === k).length;
       const sessions = state.focusSessions.filter((s) => s.mode === 'pomodoro' && s.completedAt.slice(0, 10) === k).length;
       const habits = state.habits.filter((h) => (h.logs[k] ?? 0) >= h.dailyTarget).length;
       return { label: k.slice(5), value: completed + sessions + habits };
     });
 
     const heatmap30 = getLastNDaysKeys(30).map((k) => {
-      const completed = state.tasks.filter((t) => t.status === 'completed' && t.completedAt?.slice(0, 10) === k).length;
+      const completed = (state.taskCompletions || []).filter((entry) => entry.date === k).length;
       const sessions = state.focusSessions.filter((s) => s.mode === 'pomodoro' && s.completedAt.slice(0, 10) === k).length;
       const habits = state.habits.filter((h) => (h.logs[k] ?? 0) >= h.dailyTarget).length;
       return { date: k, count: completed + sessions + habits };
     });
 
     return { focusBars, completedBars, activityTrend, heatmap30 };
-  }, [dateKeys, state.focusSessions, state.tasks, state.habits]);
+  }, [dateKeys, state.focusSessions, state.taskCompletions, state.habits]);
 
   const monthlyComparison = useMemo(() => {
     const thisMonthPrefix = today.slice(0, 7);
@@ -112,8 +112,8 @@ export function ReportsView() {
     dt.setMonth(dt.getMonth() - 1);
     const prevMonthPrefix = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
 
-    const thisTasks = state.tasks.filter((t) => t.completedAt?.startsWith(thisMonthPrefix)).length;
-    const prevTasks = state.tasks.filter((t) => t.completedAt?.startsWith(prevMonthPrefix)).length;
+    const thisTasks = (state.taskCompletions || []).filter((entry) => entry.date.startsWith(thisMonthPrefix)).length;
+    const prevTasks = (state.taskCompletions || []).filter((entry) => entry.date.startsWith(prevMonthPrefix)).length;
     const thisFocus = state.focusSessions
       .filter((s) => s.mode === 'pomodoro' && s.completedAt.startsWith(thisMonthPrefix))
       .reduce((a, b) => a + b.durationMinutes, 0);
@@ -122,10 +122,10 @@ export function ReportsView() {
       .reduce((a, b) => a + b.durationMinutes, 0);
 
     return { thisTasks, prevTasks, thisFocus, prevFocus };
-  }, [state.tasks, state.focusSessions, today]);
+  }, [state.taskCompletions, state.focusSessions, today]);
 
   const hasAnyData =
-    state.tasks.length > 0 || state.focusSessions.length > 0 || state.habits.length > 0;
+    state.tasks.length > 0 || (state.taskCompletions || []).length > 0 || state.focusSessions.length > 0 || state.habits.length > 0;
 
   return (
     <div className="space-y-5">
