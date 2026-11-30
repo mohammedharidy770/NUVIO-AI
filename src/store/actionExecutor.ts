@@ -58,11 +58,12 @@ function normalizeDateInput(val: unknown, fallback = ''): string {
 
 
 function makeTaskCompletion(task: Task, completedAt: string): TaskCompletionLog {
+  const date = getTodayKey(new Date(completedAt));
   return {
-    id: `${task.id}_${completedAt.slice(0, 10)}`,
+    id: `${task.id}_${date}`,
     taskId: task.id,
     title: task.title,
-    date: completedAt.slice(0, 10),
+    date,
     completedAt,
     category: task.category,
     priority: task.priority,
@@ -172,6 +173,11 @@ export function applyToolActionToState(
         category: args.category !== undefined ? asString(args.category, target.category) : target.category,
         priority: args.priority !== undefined ? normalizePriority(args.priority) : target.priority,
         status: args.status !== undefined ? normalizeStatus(args.status) : target.status,
+        completedAt: args.status !== undefined
+          ? normalizeStatus(args.status) === 'completed'
+            ? target.status === 'completed' && target.completedAt ? target.completedAt : nowIso
+            : null
+          : target.completedAt,
         dueDate: args.dueDate !== undefined ? normalizeDateInput(args.dueDate, target.dueDate) : target.dueDate,
         startTime: args.startTime !== undefined ? asString(args.startTime) : target.startTime,
         estimatedDuration:
@@ -195,9 +201,9 @@ export function applyToolActionToState(
           ...prev,
           updatedAt: nowIso,
           taskCompletions: updated.status === 'completed' && target.status !== 'completed'
-            ? [...(prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${nowIso.slice(0, 10)}`), makeTaskCompletion(updated, nowIso)]
+            ? [...(prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${getTodayKey()}`), makeTaskCompletion(updated, nowIso)]
             : updated.status !== 'completed' && target.status === 'completed'
-              ? (prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${(target.completedAt || nowIso).slice(0, 10)}`)
+              ? (prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${getTodayKey(new Date(target.completedAt || nowIso))}`)
               : (prev.taskCompletions || []),
           tasks: prev.tasks.map((t) => (t.id === target.id ? updated : t)),
         },
@@ -225,7 +231,7 @@ export function applyToolActionToState(
         nextState: {
           ...prev,
           updatedAt: nowIso,
-          taskCompletions: [...(prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${nowIso.slice(0, 10)}`), makeTaskCompletion(completed, nowIso)],
+          taskCompletions: [...(prev.taskCompletions || []).filter((entry) => entry.id !== `${target.id}_${getTodayKey()}`), makeTaskCompletion(completed, nowIso)],
           tasks: prev.tasks.map((t) => (t.id === target.id ? completed : t)),
         },
         summary: isAr ? `تم إكمال المهمة: ${target.title}` : `Completed task: ${target.title}`,
