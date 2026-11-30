@@ -123,10 +123,22 @@ export function AiNuvioView() {
     setCoreStatus('processing');
 
     try {
-      const historyPayload = activeConv.messages.slice(-10).map((m) => ({
+      // Keep only recent conversational context. The full AI conversation archive
+      // is already stored in the app state and must never be duplicated in each API request.
+      const historyPayload = activeConv.messages.slice(-6).map((m) => ({
         role: m.role,
-        content: m.content,
+        content: m.content.slice(-1800),
       }));
+      const aiRequestState = {
+        ...state,
+        ai: {
+          activeSkill: state.ai.activeSkill,
+          memoryEnabled: state.ai.memoryEnabled,
+          memorySummary: '',
+          activeConversationId: '',
+          conversations: [],
+        },
+      };
 
       const { data, error } = await supabase.functions.invoke('nuvio-ai-chat', {
         body: {
@@ -134,8 +146,8 @@ export function AiNuvioView() {
           history: historyPayload,
           skill: state.ai.activeSkill,
           memoryEnabled: state.ai.memoryEnabled,
-          memorySummary: state.ai.memoryEnabled ? state.ai.memorySummary : '',
-          state,
+          memorySummary: state.ai.memoryEnabled ? state.ai.memorySummary.slice(0, 1800) : '',
+          state: aiRequestState,
         },
       });
 
