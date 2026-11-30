@@ -29,6 +29,36 @@ const DESTRUCTIVE_TOOLS = new Set(['deleteTask', 'deleteHabit', 'deleteNote']);
 export const NUVIO_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   // Tasks
   {
+    name: 'createTasksBatch',
+    description: 'Create EVERY item from a user-provided timetable, daily schedule, agenda, or task list in one operation. IMPORTANT: include ALL rows exactly as separate tasks, including study, work, exercise, meals, shopping, transport, breaks, rest, sleep, prayers, appointments, and free time. Never filter by category or omit non-study activities. Use this tool instead of calling createTask repeatedly. Maximum 50 items.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        tasks: {
+          type: Type.ARRAY,
+          description: 'All schedule rows, in the same order as provided. One object per row.',
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING, description: 'Readable task title. Preserve activity and emoji if supplied.' },
+              description: { type: Type.STRING, description: 'Extra details, timing notes, or relative-time instructions from the row.' },
+              category: { type: Type.STRING, description: 'Study, work, personal, health, prayer, rest, or other suitable category.' },
+              startDate: { type: Type.STRING, description: 'YYYY-MM-DD or today/tomorrow when known.' },
+              dueDate: { type: Type.STRING, description: 'YYYY-MM-DD or today/tomorrow when known.' },
+              startTime: { type: Type.STRING, description: 'HH:mm 24-hour time when explicit; leave empty for relative times.' },
+              estimatedDuration: { type: Type.NUMBER, description: 'Duration in minutes when known.' },
+              priority: { type: Type.STRING, description: 'low, medium, high, urgent.' },
+              recurrence: { type: Type.STRING, description: 'none, daily, weekly, monthly.' },
+              tags: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+            required: ['title'],
+          },
+        },
+      },
+      required: ['tasks'],
+    },
+  },
+  {
     name: 'createTask',
     description: 'Create a new task in Nuvio.',
     parameters: {
@@ -564,9 +594,10 @@ function buildSystemInstruction(
       : '',
     'Rules:',
     '1. Whenever the user asks to create, update, complete, delete, start/pause focus, log water/sleep, read tasks/reports, or change settings, ALWAYS invoke the corresponding function tools rather than only replying with text.',
-    '2. If the user requests multiple actions in one message, call all needed tools cleanly.',
-    '3. Never fabricate statistics or tasks. Use listTasks / getDailyReport / getWeeklyReport to inspect real user data.',
-    '4. For destructive actions (deleteTask, deleteHabit, deleteNote), calling the tool will pause for user confirmation automatically—explain clearly what awaits confirmation.',
+    '2. If the user pastes a schedule, timetable, table, agenda, or a list containing multiple activities, create every single row as a task using createTasksBatch. Do not decide what counts as work or study: breaks, prayers, shopping, exercise, meals, sleep, transport, appointments, and free time must all be included. Preserve the original order and include each row exactly once. Never stop after the first few rows. If a time is relative (after prayer, after that, until sunset), keep the timing phrase in the description instead of dropping the row.',
+    '3. If the user requests multiple independent actions, call all needed tools cleanly.',
+    '4. Never fabricate statistics or tasks. Use listTasks / getDailyReport / getWeeklyReport to inspect real user data.',
+    '5. For destructive actions (deleteTask, deleteHabit, deleteNote), calling the tool will pause for user confirmation automatically—explain clearly what awaits confirmation.',
   ]
     .filter(Boolean)
     .join('\n\n');
