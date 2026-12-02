@@ -771,30 +771,43 @@ export async function runAiNuvioTurn(params: {
   );
 
   let finalReply = '';
-  const maxSteps = 5;
+  const maxSteps = 3;
 
   for (let step = 0; step < maxSteps; step++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const requestConfig = {
+      systemInstruction,
+      tools: [{ functionDeclarations: NUVIO_TOOL_DECLARATIONS }],
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    };
+
+    const generateWithTimeout = async (model: string, timeoutMs: number) => {
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          ai.models.generateContent({ model, contents, config: requestConfig }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              controller.abort();
+              reject(new Error('AI_TIMEOUT'));
+            }, timeoutMs);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
 
     let response;
     try {
-      response = await Promise.race([
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            systemInstruction,
-            tools: [{ functionDeclarations: NUVIO_TOOL_DECLARATIONS }],
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        }),
-        new Promise<never>((_, reject) => {
-          controller.signal.addEventListener('abort', () => reject(new Error('AI_TIMEOUT')));
-        }),
-      ]);
-    } finally {
-      clearTimeout(timer);
+      response = await generateWithTimeout('gemini-3.8-flash', 18000);
+    } catch (primaryError) {
+      const errorText = String(primaryError) + ' ' + JSON.stringify(primaryError);
+      const transientFailure = /AI_TIMEOUT|503|504|429|UNAVAILABLE|RESOURCE_EXHAUSTED|temporar|high demand|overload/i.test(errorText);
+      if (!transientFailure) throw primaryError;
+
+      console.warn('Primary Gemini model unavailable; trying fallback model.', errorText.slice(0, 500));
+      response = await generateWithTimeout('gemini-3.5-flash-lite', 14000);
     }
 
     const candidateContent = response.candidates?.[0]?.content;
