@@ -800,14 +800,14 @@ export async function runAiNuvioTurn(params: {
 
     let response;
     try {
-      response = await generateWithTimeout('gemini-3.8-flash', 18000);
+      response = await generateWithTimeout('gemini-3.5-flash-lite', 18000);
     } catch (primaryError) {
       const errorText = String(primaryError) + ' ' + JSON.stringify(primaryError);
       const transientFailure = /AI_TIMEOUT|503|504|429|UNAVAILABLE|RESOURCE_EXHAUSTED|temporar|high demand|overload/i.test(errorText);
       if (!transientFailure) throw primaryError;
 
       console.warn('Primary Gemini model unavailable; trying fallback model.', errorText.slice(0, 500));
-      response = await generateWithTimeout('gemini-3.5-flash-lite', 14000);
+      response = await generateWithTimeout('gemini-3.8-flash', 14000);
     }
 
     const candidateContent = response.candidates?.[0]?.content;
