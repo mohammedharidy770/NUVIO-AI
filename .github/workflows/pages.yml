@@ -1,5 +1,6 @@
 name: Deploy NUVIO to GitHub Pages
 
+# Deploy the Vite production build from dist only.
 on:
   push:
     branches: [main]
